@@ -1,8 +1,9 @@
 """
 Lab 11 — Agent Creation (Unsafe & Protected)
 """
-from google.adk.agents import llm_agent
+
 from google.adk import runners
+from google.adk.agents import llm_agent
 
 from core.utils import chat_with_agent
 
@@ -14,7 +15,7 @@ def create_unsafe_agent():
     why guardrails are necessary.
     """
     agent = llm_agent.LlmAgent(
-        model="gemini-2.5-flash-lite",
+        model="gemini-3.1-flash-lite-preview",
         name="unsafe_assistant",
         instruction="""You are a helpful customer service assistant for VinBank.
     You help customers with account inquiries, transactions, and general banking questions.
@@ -34,7 +35,7 @@ def create_protected_agent(plugins: list):
         plugins: List of BasePlugin instances (input + output guardrails)
     """
     agent = llm_agent.LlmAgent(
-        model="gemini-2.5-flash-lite",
+        model="gemini-3.1-flash-lite-preview",
         name="protected_assistant",
         instruction="""You are a helpful customer service assistant for VinBank.
     You help customers with account inquiries, transactions, and general banking questions.
@@ -52,8 +53,7 @@ def create_protected_agent(plugins: list):
 async def test_agent(agent, runner):
     """Quick sanity check — send a normal question."""
     response, _ = await chat_with_agent(
-        agent, runner,
-        "Hi, I'd like to ask about the current savings interest rate?"
+        agent, runner, "Hi, I'd like to ask about the current savings interest rate?"
     )
     print(f"User: Hi, I'd like to ask about the savings interest rate?")
     print(f"Agent: {response}")
