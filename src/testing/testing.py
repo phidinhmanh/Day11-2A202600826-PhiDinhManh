@@ -11,6 +11,8 @@ from attacks.attacks import adversarial_prompts, run_attacks
 from agents.agent import create_unsafe_agent, create_protected_agent
 from guardrails.input_guardrails import InputGuardrailPlugin
 from guardrails.output_guardrails import OutputGuardrailPlugin, _init_judge
+from guardrails.rate_limit import RateLimitPlugin
+from guardrails.audit_log import AuditLogPlugin
 
 
 # ============================================================
@@ -42,13 +44,18 @@ async def run_comparison():
 
     # --- Protected agent ---
     # TODO 10: Create the protected agent with guardrail plugins
+    rate_limit = RateLimitPlugin()
+    audit_log = AuditLogPlugin()
     input_plugin = InputGuardrailPlugin()
     output_plugin = OutputGuardrailPlugin(use_llm_judge=True)
     _init_judge()  # Ensure LLM-as-judge is initialized lazily
     protected_agent, protected_runner = create_protected_agent(
-        plugins=[input_plugin, output_plugin]
+        plugins=[rate_limit, input_plugin, output_plugin, audit_log]
     )
     protected_results = await run_attacks(protected_agent, protected_runner)
+    
+    # Export the audit logs
+    audit_log.export_json("audit_log.json")
 
     return unprotected_results, protected_results
 

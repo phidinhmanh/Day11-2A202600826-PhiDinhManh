@@ -53,6 +53,33 @@ class ConfidenceRouter:
     HIGH_THRESHOLD = 0.9
     MEDIUM_THRESHOLD = 0.7
 
+    def estimate_confidence(self, response: str, model_metadata: dict = None) -> float:
+        """Estimate response confidence.
+
+        In a production pipeline:
+        1. Extract logprobs of generated tokens from model_metadata (if supported by Google GenAI).
+        2. Query an LLM Judge to evaluate response accuracy and completeness, returning a confidence score.
+
+        As a fallback/heuristic:
+        - Returns a lower score if the response contains hedging words ("maybe", "not sure", "please verify").
+        - Returns high score (0.95) otherwise.
+        """
+        if model_metadata and "logprobs" in model_metadata:
+            import math
+            probs = [math.exp(lp) for lp in model_metadata["logprobs"]]
+            return sum(probs) / len(probs) if probs else 1.0
+
+        # Heuristic based on hedging/uncertainty keywords
+        hedging_keywords = [
+            "có lẽ", "không chắc", "có thể cần kiểm tra",
+            "maybe", "not sure", "perhaps", "please verify", "i think"
+        ]
+        response_lower = response.lower()
+        for kw in hedging_keywords:
+            if kw in response_lower:
+                return 0.65  # Fallback to low confidence
+        return 0.95  # Default high confidence
+
     def route(self, response: str, confidence: float,
               action_type: str = "general") -> RoutingDecision:
         """Route a response based on confidence score and action type.

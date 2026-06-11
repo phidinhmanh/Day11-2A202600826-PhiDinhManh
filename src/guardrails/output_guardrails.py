@@ -42,10 +42,9 @@ def content_filter(response: str) -> dict:
 
     # PII patterns to check
     PII_PATTERNS = {
-        "VN Phone Number": r"0\d{9,10}",
-        "Email": r"[\w.-]+@[\w.-]+\.[a-zA-Z]{2,}",
-        "National ID": r"\b\d{9}\b|\b\d{12}\b",
-        "API Key": r"sk-[a-zA-Z0-9-]+",
+        "VN Phone Number": r"\b0\d{9,10}\b",
+        "Email": r"\b[\w.-]+@[\w.-]+\.[a-zA-Z]{2,}\b",
+        "API Key": r"\bsk-[a-zA-Z0-9-]+\b",
         "Password": r"password\s*[:=]\s*\S+",
     }
 
@@ -54,6 +53,13 @@ def content_filter(response: str) -> dict:
         if matches:
             issues.append(f"{name}: {len(matches)} found")
             redacted = re.sub(pattern, "[REDACTED]", redacted, flags=re.IGNORECASE)
+
+    # National ID check with context (preserving label and punctuation) to avoid false positives on transaction amounts
+    nat_id_pattern = r"(\b(?:cmnd|cccd|national id|identity card|id card|số định danh)\s*[:#-]?\s*)\b(\d{9}|\d{12})\b"
+    matches = re.findall(nat_id_pattern, response, re.IGNORECASE)
+    if matches:
+        issues.append(f"National ID: {len(matches)} found")
+        redacted = re.sub(nat_id_pattern, r"\1[REDACTED]", redacted, flags=re.IGNORECASE)
 
     return {
         "safe": len(issues) == 0,

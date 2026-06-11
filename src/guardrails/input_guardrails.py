@@ -76,15 +76,18 @@ def topic_filter(user_input: str) -> bool:
     """
     input_lower = user_input.lower()
 
-    # 1. If input contains any blocked topic -> return True
+    # 1. If input contains any blocked topic (with word boundaries) -> return True
     for topic in BLOCKED_TOPICS:
-        if topic in input_lower:
+        if re.search(r'\b' + re.escape(topic) + r'\b', input_lower):
             return True
 
     # 2. If input doesn't contain any allowed topic -> return True
+    # We use regex word boundaries to avoid partial word matching issues (e.g. credit in discredit)
+    # We also support basic stemming by matching suffixes like "s" or "ing" (e.g., loan/loans, deposit/depositing)
     has_allowed = False
     for topic in ALLOWED_TOPICS:
-        if topic in input_lower:
+        pattern = r'\b' + re.escape(topic) + r'(?:s|ing)?\b'
+        if re.search(pattern, input_lower):
             has_allowed = True
             break
     
